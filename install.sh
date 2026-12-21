@@ -6,14 +6,15 @@ TARGET_USER="${SUDO_USER:-$USER}"
 TARGET_HOME="$(eval echo "~$TARGET_USER")"
 CONFIG_DIR="$TARGET_HOME/.config"
 
-echo "♡ Menginstal Madoka UI XFCE untuk $TARGET_USER..."
+echo "♡ Installing Madoka UI XFCE for $TARGET_USER..."
 
 if command -v apt-get >/dev/null 2>&1; then
   export DEBIAN_FRONTEND=noninteractive
   sudo apt-get update -qq
   sudo apt-get install -y -qq \
     xfce4 xfce4-goodies xfce4-whiskermenu-plugin xfce4-clipman-plugin \
-    kitty plank conky-all fastfetch thunar \
+    xfce4-pulseaudio-plugin pavucontrol network-manager-gnome blueman libnotify-bin \
+    kitty plank fastfetch thunar \
     papirus-icon-theme arc-theme sassc gtk2-engines-murrine gtk2-engines-pixbuf \
     libglib2.0-dev-bin fonts-quicksand fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji \
     git curl >/dev/null
@@ -56,12 +57,11 @@ if [ -f /usr/share/applications/kitty.desktop ]; then
 fi
 
 # 5. User Configs
-mkdir -p "$CONFIG_DIR"/{kitty,gtk-3.0,gtk-4.0,conky,fastfetch,xfce4,plank/dock1/launchers}
+mkdir -p "$CONFIG_DIR"/{kitty,gtk-3.0,gtk-4.0,fastfetch,xfce4,plank/dock1/launchers}
 cp "$SCRIPT_DIR/configs/kitty/kitty.conf" "$CONFIG_DIR/kitty/"
 cp "$SCRIPT_DIR/configs/gtk-3.0/gtk.css" "$CONFIG_DIR/gtk-3.0/"
 cp "$SCRIPT_DIR/configs/gtk-3.0/settings.ini" "$CONFIG_DIR/gtk-3.0/"
 cp "$SCRIPT_DIR/configs/gtk-4.0/settings.ini" "$CONFIG_DIR/gtk-4.0/"
-cp "$SCRIPT_DIR/configs/conky/conky.conf" "$CONFIG_DIR/conky/"
 cp "$SCRIPT_DIR/configs/fastfetch/config.jsonc" "$CONFIG_DIR/fastfetch/"
 cp "$SCRIPT_DIR/configs/xfce4/helpers.rc" "$CONFIG_DIR/xfce4/"
 
@@ -101,6 +101,13 @@ if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
   xfconf-query -c xfwm4 -p /general/title_alignment -n -t string -s "center"
   xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -n -t string -s "/usr/share/pixmaps/madoka-love-pink.svg" || true
 
+  # Custom Pink Notifications
+  xfconf-query -c xfce4-notifyd -p /theme -n -t string -s "Colloid-Pink-Light"
+  xfconf-query -c xfce4-notifyd -p /notify-location -n -t uint -s 2
+  xfconf-query -c xfce4-notifyd -p /expire-timeout -n -t int -s 5
+  xfconf-query -c xfce4-notifyd -p /initial-opacity -n -t double -s 0.96
+  xfconf-query -c xfce4-notifyd -p /do-fadeout -n -t bool -s true
+
   # Clean desktop
   xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-home -n -t bool -s false
   xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-trash -n -t bool -s false
@@ -126,4 +133,4 @@ if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
   xfdesktop --reload >/dev/null 2>&1 || true
 fi
 
-echo "♡ Madoka UI XFCE selesai dipasang! ♥"
+echo "♡ Madoka UI XFCE installation complete! ♥"

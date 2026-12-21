@@ -149,3 +149,36 @@ check:checked, radio:checked {
   background-color: #FF69B4;
   border-color: #E91E63;
 }
+
+/* === Custom Mahou Shoujo Pink Notifications === */
+#XfceNotifyWindow {
+  background-color: rgba(255, 245, 249, 0.96);
+  color: #5C2340;
+  border: 2px solid #FF85B8;
+  border-radius: 16px;
+}
+#XfceNotifyWindow label {
+  color: #5C2340;
+}
+#XfceNotifyWindow label#summary {
+  color: #D81B60;
+  font-weight: bold;
+}
+#XfceNotifyWindow button {
+  background-color: #FFE4F0;
+  color: #5C2340;
+  border: 1px solid #FF9EC7;
+  border-radius: 10px;
+}
+#XfceNotifyWindow button:hover {
+  background-color: #FF85B8;
+  color: #FFFFFF;
+}
+#XfceNotifyWindow progressbar trough {
+  background-color: #FFE0ED;
+  border-radius: 99px;
+}
+#XfceNotifyWindow progressbar progress {
+  background-color: #FF69B4;
+  border-radius: 99px;
+}
