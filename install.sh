@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TARGET_USER="${SUDO_USER:-$USER}"
+TARGET_HOME="$(eval echo "~$TARGET_USER")"
+CONFIG_DIR="$TARGET_HOME/.config"
+
+echo "♡ Menginstal Madoka UI XFCE untuk $TARGET_USER..."
+
+if command -v apt-get >/dev/null 2>&1; then
+  export DEBIAN_FRONTEND=noninteractive
+  sudo apt-get update -qq
+  sudo apt-get install -y -qq \
+    xfce4 xfce4-goodies xfce4-whiskermenu-plugin xfce4-clipman-plugin \
+    kitty plank conky-all fastfetch thunar \
+    papirus-icon-theme arc-theme sassc gtk2-engines-murrine gtk2-engines-pixbuf \
+    libglib2.0-dev-bin fonts-quicksand fonts-jetbrains-mono fonts-noto-color-emoji \
+    git curl >/dev/null
+fi
+
+# 1. Install Colloid-Pink GTK theme
+if [ ! -d /usr/share/themes/Colloid-Pink-Light ]; then
+  rm -rf /tmp/Colloid-gtk-theme
+  git clone --depth=1 https://github.com/vinceliuice/Colloid-gtk-theme.git /tmp/Colloid-gtk-theme
+  sudo /tmp/Colloid-gtk-theme/install.sh -t pink -c light -d /usr/share/themes || true
+  sudo /tmp/Colloid-gtk-theme/install.sh -t pink -c dark -d /usr/share/themes || true
+  rm -rf /tmp/Colloid-gtk-theme
+fi
+
+# 2. Papirus Pink Folders
+if [ ! -x /usr/local/bin/papirus-folders ]; then
+  sudo curl -sL "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/master/papirus-folders" -o /usr/local/bin/papirus-folders
+  sudo chmod +x /usr/local/bin/papirus-folders
+fi
+sudo /usr/local/bin/papirus-folders -C pink --theme Papirus || true
+
+# 3. Wallpapers, Soul Gem Icon & Plank Theme
+sudo mkdir -p /usr/share/backgrounds/madoka /usr/share/plank/themes/Madoka-Pink /usr/share/pixmaps
+sudo cp "$SCRIPT_DIR/assets/wallpapers/"* /usr/share/backgrounds/madoka/
+sudo cp "$SCRIPT_DIR/assets/icons/madoka-soul-gem.svg" /usr/share/pixmaps/
+sudo cp "$SCRIPT_DIR/configs/plank/Madoka-Pink/dock.theme" /usr/share/plank/themes/Madoka-Pink/
+
+# 4. Kitty wrapper for VNC/software OpenGL compatibility
+sudo tee /usr/local/bin/kitty >/dev/null << "KWRAP"
+#!/bin/sh
+export LIBGL_ALWAYS_SOFTWARE=1
+exec /usr/bin/kitty "$@"
+KWRAP
+sudo chmod +x /usr/local/bin/kitty
+if [ -f /usr/share/applications/kitty.desktop ]; then
+  sudo sed -i "s|^Exec=kitty|Exec=/usr/local/bin/kitty|" /usr/share/applications/kitty.desktop
+fi
+
+# 5. User Configs
+mkdir -p "$CONFIG_DIR"/{kitty,gtk-3.0,gtk-4.0,conky,fastfetch,xfce4,plank/dock1/launchers}
+cp "$SCRIPT_DIR/configs/kitty/kitty.conf" "$CONFIG_DIR/kitty/"
+cp "$SCRIPT_DIR/configs/gtk-3.0/gtk.css" "$CONFIG_DIR/gtk-3.0/"
+cp "$SCRIPT_DIR/configs/gtk-3.0/settings.ini" "$CONFIG_DIR/gtk-3.0/"
+cp "$SCRIPT_DIR/configs/gtk-4.0/settings.ini" "$CONFIG_DIR/gtk-4.0/"
+cp "$SCRIPT_DIR/configs/conky/conky.conf" "$CONFIG_DIR/conky/"
+cp "$SCRIPT_DIR/configs/fastfetch/config.jsonc" "$CONFIG_DIR/fastfetch/"
+cp "$SCRIPT_DIR/configs/xfce4/helpers.rc" "$CONFIG_DIR/xfce4/"
+
+# Plank Kitty launcher
+cat > "$CONFIG_DIR/plank/dock1/launchers/kitty.dockitem" << "DITEM"
+[PlankDockItemPreferences]
+Launcher=file:///usr/share/applications/kitty.desktop
+DITEM
+
+# 6. Bash prompt madoka@mejika
+if ! grep -q "MADOKA_PINK_PROMPT" "$TARGET_HOME/.bashrc" 2>/dev/null; then
+cat >> "$TARGET_HOME/.bashrc" << "BPROMPT"
+
+# MADOKA_PINK_PROMPT
+PROMPT_COMMAND="printf \"\033]0;madoka@mejika\007\""
+PS1="\[\e[38;5;212m\]♡ \[\e[38;5;205m\]madoka@mejika \[\e[38;5;218m\]\w \[\e[38;5;212m\]♥ \[\e[0m\]"
+BPROMPT
+fi
+
+# 7. Apply live XFCE settings if display session is active
+if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
+  export DISPLAY="${DISPLAY:-:1}"
+  if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && pgrep -x xfce4-session >/dev/null 2>&1; then
+    DBUS_ADDR=$(tr "\0" "\n" < /proc/$(pgrep -n xfce4-session)/environ | grep ^DBUS_SESSION_BUS_ADDRESS= | cut -d= -f2-)
+    export DBUS_SESSION_BUS_ADDRESS="$DBUS_ADDR"
+  fi
+
+  xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s "Colloid-Pink-Light"
+  xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s "Papirus"
+  xfconf-query -c xsettings -p /Gtk/FontName -n -t string -s "Quicksand Medium 10"
+  xfconf-query -c xfwm4 -p /general/theme -n -t string -s "Arc-Lighter"
+  xfconf-query -c xfwm4 -p /general/title_font -n -t string -s "Quicksand Bold 10"
+  xfconf-query -c xfwm4 -p /general/title_alignment -n -t string -s "center"
+
+  # Clean desktop
+  xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-home -n -t bool -s false
+  xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-trash -n -t bool -s false
+  xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-filesystem -n -t bool -s false
+  xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-removable -n -t bool -s false
+
+  for prop in $(xfconf-query -c xfce4-desktop -l | grep "last-image$"); do
+    if echo "$prop" | grep -q "workspace1"; then
+      xfconf-query -c xfce4-desktop -p "$prop" -s "/usr/share/backgrounds/madoka/madoka-yukata-pastel.jpg"
+    else
+      xfconf-query -c xfce4-desktop -p "$prop" -s "/usr/share/backgrounds/madoka/madoka-anime-white-pink.jpg"
+    fi
+  done
+
+  # Thunar clean settings
+  xfconf-query -c thunar -p /default-view -n -t string -s "ThunarIconView"
+  xfconf-query -c thunar -p /last-show-hidden -n -t bool -s false
+  xfconf-query -c thunar -p /last-side-pane -n -t string -s "ThunarShortcutsPane"
+  xfconf-query -c thunar -p /last-statusbar-visible -n -t bool -s true
+
+  # Plank & Panel
+  gsettings set net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/ theme "Madoka-Pink" || true
+  xfce4-panel -r >/dev/null 2>&1 || true
+  xfdesktop --reload >/dev/null 2>&1 || true
+fi
+
+echo "♡ Madoka UI XFCE selesai dipasang! ♥"

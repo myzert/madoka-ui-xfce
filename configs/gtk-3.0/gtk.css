@@ -1,0 +1,65 @@
+/* Top Panel */
+.xfce4-panel {
+  background-color: rgba(255, 242, 248, 0.94);
+  border-bottom: 2px solid #FF9EC7;
+  color: #6B2947;
+  font-weight: 600;
+}
+.xfce4-panel button {
+  color: #6B2947;
+  border-radius: 12px;
+  margin: 3px 2px;
+  padding: 2px 8px;
+}
+.xfce4-panel button:hover {
+  background-color: rgba(255, 183, 213, 0.50);
+  color: #4A152E;
+}
+.xfce4-panel button:checked {
+  background-color: rgba(255, 133, 184, 0.38);
+  border: 1px solid #FF85B8;
+  color: #4A152E;
+}
+
+/* Whisker Menu */
+#whiskermenu-window {
+  background-color: #FFF7FA;
+  color: #5C2340;
+  border: 2px solid #FF9EC7;
+  border-radius: 16px;
+}
+#whiskermenu-window entry {
+  background-color: #FFFFFF;
+  color: #5C2340;
+  border: 1.5px solid #FFB3D1;
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+#whiskermenu-window treeview:selected,
+#whiskermenu-window iconview:selected {
+  background-color: #FF85B8;
+  color: #FFFFFF;
+  border-radius: 8px;
+}
+
+/* Global Feminine Mahou Shoujo Accents */
+selection, *:selected {
+  background-color: #FF85B8;
+  color: #FFFFFF;
+}
+headerbar, .titlebar {
+  background-color: #FFF0F6;
+  color: #5C2340;
+  border-bottom: 1px solid #FFC2DB;
+}
+.thunar .sidebar {
+  background-color: #FFF7FA;
+  color: #5C2340;
+}
+scrollbar slider {
+  background-color: #FFB3D1;
+  border-radius: 99px;
+}
+scrollbar slider:hover {
+  background-color: #FF85B8;
+}
