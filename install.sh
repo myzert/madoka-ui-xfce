@@ -15,7 +15,7 @@ if command -v apt-get >/dev/null 2>&1; then
     xfce4 xfce4-goodies xfce4-whiskermenu-plugin xfce4-clipman-plugin \
     kitty plank conky-all fastfetch thunar \
     papirus-icon-theme arc-theme sassc gtk2-engines-murrine gtk2-engines-pixbuf \
-    libglib2.0-dev-bin fonts-quicksand fonts-jetbrains-mono fonts-noto-color-emoji \
+    libglib2.0-dev-bin fonts-quicksand fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji \
     git curl >/dev/null
 fi
 
@@ -35,11 +35,14 @@ if [ ! -x /usr/local/bin/papirus-folders ]; then
 fi
 sudo /usr/local/bin/papirus-folders -C pink --theme Papirus || true
 
-# 3. Wallpapers, Soul Gem Icon & Plank Theme
-sudo mkdir -p /usr/share/backgrounds/madoka /usr/share/plank/themes/Madoka-Pink /usr/share/pixmaps
+# 3. Wallpapers, Icons, Madoka-Pink-XFWM, Plank Theme & Fontconfig
+sudo mkdir -p /usr/share/backgrounds/madoka /usr/share/plank/themes/Madoka-Pink /usr/share/pixmaps /usr/share/themes /etc/fonts
 sudo cp "$SCRIPT_DIR/assets/wallpapers/"* /usr/share/backgrounds/madoka/
-sudo cp "$SCRIPT_DIR/assets/icons/madoka-soul-gem.svg" /usr/share/pixmaps/
+sudo cp "$SCRIPT_DIR/assets/icons/"* /usr/share/pixmaps/
+sudo cp -r "$SCRIPT_DIR/configs/xfwm4/Madoka-Pink-XFWM" /usr/share/themes/
 sudo cp "$SCRIPT_DIR/configs/plank/Madoka-Pink/dock.theme" /usr/share/plank/themes/Madoka-Pink/
+sudo cp "$SCRIPT_DIR/configs/fontconfig/local.conf" /etc/fonts/local.conf
+sudo fc-cache -f >/dev/null 2>&1 || true
 
 # 4. Kitty wrapper for VNC/software OpenGL compatibility
 sudo tee /usr/local/bin/kitty >/dev/null << "KWRAP"
@@ -62,21 +65,24 @@ cp "$SCRIPT_DIR/configs/conky/conky.conf" "$CONFIG_DIR/conky/"
 cp "$SCRIPT_DIR/configs/fastfetch/config.jsonc" "$CONFIG_DIR/fastfetch/"
 cp "$SCRIPT_DIR/configs/xfce4/helpers.rc" "$CONFIG_DIR/xfce4/"
 
-# Plank Kitty launcher
 cat > "$CONFIG_DIR/plank/dock1/launchers/kitty.dockitem" << "DITEM"
 [PlankDockItemPreferences]
 Launcher=file:///usr/share/applications/kitty.desktop
 DITEM
 
-# 6. Bash prompt madoka@mejika
-if ! grep -q "MADOKA_PINK_PROMPT" "$TARGET_HOME/.bashrc" 2>/dev/null; then
+# 6. Bash prompt madoka@mejika + Konnichiwa fastfetch
+sed -i "/# MADOKA_PINK_PROMPT/,+15d" "$TARGET_HOME/.bashrc" 2>/dev/null || true
 cat >> "$TARGET_HOME/.bashrc" << "BPROMPT"
 
 # MADOKA_PINK_PROMPT
 PROMPT_COMMAND="printf \"\033]0;madoka@mejika\007\""
 PS1="\[\e[38;5;212m\]♡ \[\e[38;5;205m\]madoka@mejika \[\e[38;5;218m\]\w \[\e[38;5;212m\]♥ \[\e[0m\]"
-BPROMPT
+if [[ $- == *i* ]] && [ -n "${KITTY_WINDOW_ID:-}" ] && [ -z "${MADOKA_GREETED:-}" ]; then
+  export MADOKA_GREETED=1
+  fastfetch
+  echo -e "\e[1;38;5;205m  ♡ Konnichiwa, madoka@mejika! Selamat datang di Mahou Shoujo Terminal~ ♥\e[0m"
 fi
+BPROMPT
 
 # 7. Apply live XFCE settings if display session is active
 if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
@@ -86,12 +92,14 @@ if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
     export DBUS_SESSION_BUS_ADDRESS="$DBUS_ADDR"
   fi
 
+  dbus-update-activation-environment --all GTK_THEME=Colloid-Pink-Light 2>/dev/null || true
   xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s "Colloid-Pink-Light"
   xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s "Papirus"
   xfconf-query -c xsettings -p /Gtk/FontName -n -t string -s "Quicksand Medium 10"
-  xfconf-query -c xfwm4 -p /general/theme -n -t string -s "Arc-Lighter"
+  xfconf-query -c xfwm4 -p /general/theme -n -t string -s "Madoka-Pink-XFWM"
   xfconf-query -c xfwm4 -p /general/title_font -n -t string -s "Quicksand Bold 10"
   xfconf-query -c xfwm4 -p /general/title_alignment -n -t string -s "center"
+  xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -n -t string -s "/usr/share/pixmaps/madoka-love-pink.svg" || true
 
   # Clean desktop
   xfconf-query -c xfce4-desktop -p /desktop-icons/file-icons/show-home -n -t bool -s false
@@ -113,9 +121,8 @@ if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
   xfconf-query -c thunar -p /last-side-pane -n -t string -s "ThunarShortcutsPane"
   xfconf-query -c thunar -p /last-statusbar-visible -n -t bool -s true
 
-  # Plank & Panel
   gsettings set net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/ theme "Madoka-Pink" || true
-  xfce4-panel -r >/dev/null 2>&1 || true
+  GTK_THEME=Colloid-Pink-Light xfce4-panel -r >/dev/null 2>&1 || true
   xfdesktop --reload >/dev/null 2>&1 || true
 fi
 

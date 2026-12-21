@@ -1,12 +1,12 @@
-/* Top Panel */
+/* === Top Bar === */
 .xfce4-panel {
-  background-color: rgba(255, 242, 248, 0.94);
+  background-color: rgba(255, 242, 248, 0.95);
   border-bottom: 2px solid #FF9EC7;
-  color: #6B2947;
+  color: #5C2340;
   font-weight: 600;
 }
 .xfce4-panel button {
-  color: #6B2947;
+  color: #5C2340;
   border-radius: 12px;
   margin: 3px 2px;
   padding: 2px 8px;
@@ -16,17 +16,20 @@
   color: #4A152E;
 }
 .xfce4-panel button:checked {
-  background-color: rgba(255, 133, 184, 0.38);
+  background-color: rgba(255, 133, 184, 0.35);
   border: 1px solid #FF85B8;
   color: #4A152E;
 }
 
-/* Whisker Menu */
+/* === Whisker Menu === */
 #whiskermenu-window {
   background-color: #FFF7FA;
   color: #5C2340;
   border: 2px solid #FF9EC7;
   border-radius: 16px;
+}
+#whiskermenu-window * {
+  color: #5C2340;
 }
 #whiskermenu-window entry {
   background-color: #FFFFFF;
@@ -35,31 +38,114 @@
   border-radius: 12px;
   padding: 6px 10px;
 }
+#whiskermenu-window treeview,
+#whiskermenu-window iconview {
+  background-color: #FFFBFD;
+  color: #5C2340;
+}
 #whiskermenu-window treeview:selected,
-#whiskermenu-window iconview:selected {
+#whiskermenu-window iconview:selected,
+#whiskermenu-window button:checked,
+#whiskermenu-window button:hover {
   background-color: #FF85B8;
   color: #FFFFFF;
+  border-radius: 10px;
+}
+
+/* === Menus, Popovers, Tooltips === */
+menu, .menu, .context-menu {
+  background-color: #FFF7FA;
+  color: #5C2340;
+  border: 1.5px solid #FFB3D1;
+  border-radius: 12px;
+  padding: 4px;
+}
+menuitem {
+  border-radius: 8px;
+  padding: 5px 10px;
+  color: #5C2340;
+}
+menuitem:hover {
+  background-color: #FF85B8;
+  color: #FFFFFF;
+}
+popover, popover.background {
+  background-color: #FFF7FA;
+  color: #5C2340;
+  border: 1.5px solid #FF9EC7;
+  border-radius: 14px;
+}
+tooltip, tooltip.background {
+  background-color: #FFF0F6;
+  color: #5C2340;
+  border: 1px solid #FF9EC7;
   border-radius: 8px;
 }
 
-/* Global Feminine Mahou Shoujo Accents */
-selection, *:selected {
-  background-color: #FF85B8;
-  color: #FFFFFF;
+/* === Clock Calendar Popup === */
+calendar {
+  background-color: #FFFBFD;
+  color: #5C2340;
+  border: 1px solid #FFC2DB;
+  border-radius: 10px;
+  padding: 6px;
 }
-headerbar, .titlebar {
-  background-color: #FFF0F6;
+calendar.header {
+  background-color: #FFE8F1;
+  color: #5C2340;
+  border-bottom: 1px solid #FFB3D1;
+}
+calendar:selected {
+  background-color: #FF69B4;
+  color: #FFFFFF;
+  border-radius: 99px;
+}
+
+/* === Thunar File Manager === */
+.thunar, .thunar window {
+  background-color: #FFF9FB;
+  color: #5C2340;
+}
+.thunar menubar, .thunar toolbar {
+  background-color: #FFEBF3;
   color: #5C2340;
   border-bottom: 1px solid #FFC2DB;
 }
-.thunar .sidebar {
-  background-color: #FFF7FA;
+.thunar .sidebar, .thunar .sidebar treeview {
+  background-color: #FFF4F8;
   color: #5C2340;
+}
+.thunar .standard-view, .thunar iconview, .thunar treeview {
+  background-color: #FFFBFD;
+  color: #5C2340;
+}
+.thunar infobar.warning, .thunar infobar {
+  background-color: #FFE0ED;
+  color: #6B1842;
+  border-bottom: 1px solid #FF9EC7;
+}
+
+/* === Global Window, Selection, Scrollbar, Widgets === */
+headerbar, .titlebar {
+  background-color: #FFEBF3;
+  color: #5C2340;
+  border-bottom: 1px solid #FFB3D1;
+}
+selection, *:selected {
+  background-color: #FF85B8;
+  color: #FFFFFF;
 }
 scrollbar slider {
   background-color: #FFB3D1;
   border-radius: 99px;
 }
 scrollbar slider:hover {
-  background-color: #FF85B8;
+  background-color: #FF69B4;
+}
+switch:checked {
+  background-color: #FF69B4;
+}
+check:checked, radio:checked {
+  background-color: #FF69B4;
+  border-color: #E91E63;
 }
