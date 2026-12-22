@@ -1,0 +1,41 @@
+# Starship Prompt - Mahou Shoujo Theme: Kaname Madoka (Sakura Pink)
+
+add_newline = true
+
+format = """
+[╭─](bold bright-black)$username$hostname$directory$git_branch$git_status$python$nodejs$cmd_duration
+[╰─](bold bright-black)$character"""
+
+[username]
+show_always = true
+style_user = "bold #FF4081"
+style_root = "bold #FF4081"
+format = "[$user]($style)"
+
+[hostname]
+ssh_only = false
+format = "[@$hostname](bold #AB47BC) "
+
+[directory]
+truncation_length = 4
+truncate_to_repo = true
+style = "bold #D81B60"
+format = "in [$path]($style) "
+
+[git_branch]
+symbol = "git:"
+style = "bold #EC407A"
+format = "on [$symbol$branch]($style) "
+
+[git_status]
+style = "bold red"
+format = "([$all_status$ahead_behind]($style) )"
+
+[cmd_duration]
+min_time = 2_000
+style = "bold yellow"
+format = "took [$duration]($style) "
+
+[character]
+success_symbol = "[❯](bold #FF69B4)"
+error_symbol = "[✗](bold red)"

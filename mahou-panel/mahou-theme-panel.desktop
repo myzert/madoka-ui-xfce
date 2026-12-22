@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Mahou Theme Panel
+Comment=Material 3 Mahou Shoujo Theme & Wallpaper Studio
+Exec=/root/.local/bin/mahou-theme-panel
+Icon=/root/.local/share/mahou-themes/icons/mahou-panel.svg
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;

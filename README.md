@@ -93,3 +93,12 @@ madoka-ui-fxce/
 | `Ctrl + Shift + Enter` | Open new split / window |
 | `Ctrl + Shift + W` | Close current window |
 | `Ctrl + Shift + F` | Search scrollback history |
+
+## New Features Added
+- **Zsh + Starship + Auto-Correct & Auto-Complete**:
+  - `zsh`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `fzf`, `starship`, and `thefuck` (`fuck` / `fk`) configured in `configs/zsh/.zshrc` and `configs/starship/starship.toml`.
+- **Mahou Shoujo Material 3 Theme & Wallpaper Panel** (`mahou-theme-panel`):
+  - Material 3 dynamic-color GTK3 GUI with Soul Gem SVG icons (`mahou-panel/`).
+  - Switch between 6 Mahou Shoujo themes (Madoka, Homura, Sayaka, Mami, Kyoko, Nagisa) for XFCE panel/menu, Thunar, Terminal, Starship prompt, and wallpapers (including custom file picker & clean desktop without desktop icon clutter).
+- **Madoka-Magica Animated X11 Cursor Theme**:
+  - Converted from `madoka-magica.zip` into `assets/cursors/Madoka-Magica/` and activated via `xsettings`.

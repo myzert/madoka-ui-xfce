@@ -17,6 +17,8 @@ if command -v apt-get >/dev/null 2>&1; then
     kitty plank fastfetch thunar \
     papirus-icon-theme arc-theme sassc gtk2-engines-murrine gtk2-engines-pixbuf \
     libglib2.0-dev-bin fonts-quicksand fonts-jetbrains-mono fonts-dejavu-core fonts-noto-color-emoji \
+    zsh zsh-autosuggestions zsh-syntax-highlighting thefuck fzf starship \
+    python3-gi python3-cairo python3-pil \
     git curl >/dev/null
 fi
 
@@ -37,9 +39,11 @@ fi
 sudo /usr/local/bin/papirus-folders -C pink --theme Papirus || true
 
 # 3. Wallpapers, Icons, Madoka-Pink-XFWM, Plank Theme & Fontconfig
-sudo mkdir -p /usr/share/backgrounds/madoka /usr/share/plank/themes/Madoka-Pink /usr/share/pixmaps /usr/share/themes /etc/fonts
-sudo cp "$SCRIPT_DIR/assets/wallpapers/"* /usr/share/backgrounds/madoka/
+sudo mkdir -p /usr/share/backgrounds/madoka /usr/share/plank/themes/Madoka-Pink /usr/share/pixmaps /usr/share/themes /usr/share/icons /etc/fonts
+sudo cp -r "$SCRIPT_DIR/assets/wallpapers/"* /usr/share/backgrounds/madoka/
 sudo cp "$SCRIPT_DIR/assets/icons/"* /usr/share/pixmaps/
+sudo rm -rf /usr/share/icons/Madoka-Magica
+sudo cp -a "$SCRIPT_DIR/assets/cursors/Madoka-Magica" /usr/share/icons/Madoka-Magica
 sudo cp -r "$SCRIPT_DIR/configs/xfwm4/Madoka-Pink-XFWM" /usr/share/themes/
 sudo cp "$SCRIPT_DIR/configs/plank/Madoka-Pink/dock.theme" /usr/share/plank/themes/Madoka-Pink/
 sudo cp "$SCRIPT_DIR/configs/fontconfig/local.conf" /etc/fonts/local.conf
@@ -64,6 +68,22 @@ cp "$SCRIPT_DIR/configs/gtk-3.0/settings.ini" "$CONFIG_DIR/gtk-3.0/"
 cp "$SCRIPT_DIR/configs/gtk-4.0/settings.ini" "$CONFIG_DIR/gtk-4.0/"
 cp "$SCRIPT_DIR/configs/fastfetch/config.jsonc" "$CONFIG_DIR/fastfetch/"
 cp "$SCRIPT_DIR/configs/xfce4/helpers.rc" "$CONFIG_DIR/xfce4/"
+cp "$SCRIPT_DIR/configs/zsh/.zshrc" "$TARGET_HOME/.zshrc"
+cp "$SCRIPT_DIR/configs/starship/starship.toml" "$CONFIG_DIR/starship.toml"
+
+# 5b. Mahou Shoujo Material 3 Theme & Wallpaper Panel + Cursors
+mkdir -p "$TARGET_HOME/.local/bin" "$TARGET_HOME/.local/share/mahou-themes/icons" "$TARGET_HOME/.local/share/mahou-themes/wallpapers" "$TARGET_HOME/.icons/default"
+cp "$SCRIPT_DIR/mahou-panel/mahou-theme-panel" "$TARGET_HOME/.local/bin/mahou-theme-panel"
+chmod +x "$TARGET_HOME/.local/bin/mahou-theme-panel"
+cp "$SCRIPT_DIR/mahou-panel/"*.py "$TARGET_HOME/.local/share/mahou-themes/"
+cp "$SCRIPT_DIR/mahou-panel/icons/"*.svg "$TARGET_HOME/.local/share/mahou-themes/icons/"
+cp "$SCRIPT_DIR/assets/wallpapers/mahou/"*.png "$TARGET_HOME/.local/share/mahou-themes/wallpapers/"
+sudo cp "$SCRIPT_DIR/mahou-panel/mahou-theme-panel.desktop" /usr/local/share/applications/mahou-theme-panel.desktop
+printf '[Icon Theme]\nInherits=Madoka-Magica\n' > "$TARGET_HOME/.icons/default/index.theme"
+ln -sfn /usr/share/icons/Madoka-Magica "$TARGET_HOME/.icons/Madoka-Magica"
+if command -v zsh >/dev/null 2>&1; then
+  sudo chsh -s "$(command -v zsh)" "$TARGET_USER" || true
+fi
 
 cat > "$CONFIG_DIR/plank/dock1/launchers/kitty.dockitem" << "DITEM"
 [PlankDockItemPreferences]
@@ -95,6 +115,7 @@ if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
   dbus-update-activation-environment --all GTK_THEME=Colloid-Pink-Light 2>/dev/null || true
   xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s "Colloid-Pink-Light"
   xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s "Papirus"
+  xfconf-query -c xsettings -p /Gtk/CursorThemeName -n -t string -s "Madoka-Magica"
   xfconf-query -c xsettings -p /Gtk/FontName -n -t string -s "Quicksand Medium 10"
   xfconf-query -c xfwm4 -p /general/theme -n -t string -s "Madoka-Pink-XFWM"
   xfconf-query -c xfwm4 -p /general/title_font -n -t string -s "Quicksand Bold 10"

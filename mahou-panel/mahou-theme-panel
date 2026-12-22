@@ -1,0 +1,405 @@
+#!/usr/bin/env python3
+"""Mahou Shoujo Material 3 Theme & Wallpaper Control Panel."""
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/root/.local/share/mahou-themes")
+from themes import THEMES, WALLPAPER_DIR, apply_theme  # noqa: E402
+
+ICON_DIR = Path("/root/.local/share/mahou-themes/icons")
+DISCORD_WP_DIR = WALLPAPER_DIR / "discord"
+
+
+def collect_gallery_wallpapers() -> list[tuple[str, str]]:
+    items: list[tuple[str, str]] = []
+    # 1. Discord user-provided wallpapers
+    discord_labels = {"wp1.jpg": "Madoka & Kyubey", "wp2.jpg": "Madoka Soul Gem", "wp3.jpg": "Madoka Pastel"}
+    if DISCORD_WP_DIR.exists():
+        for p in sorted(DISCORD_WP_DIR.iterdir()):
+            if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                items.append((discord_labels.get(p.name, p.stem), str(p)))
+    # 2. Existing madoka-ui-fxce wallpapers
+    fxce_dir = Path("/root/madoka-ui-fxce/assets/wallpapers")
+    if fxce_dir.exists():
+        for p in sorted(fxce_dir.iterdir()):
+            if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                items.append((p.stem.replace("madoka-", "").replace("-", " ").title(), str(p)))
+    # 3. Generated character Soul Gem wallpapers
+    for tid, t in THEMES.items():
+        p = WALLPAPER_DIR / f"{tid}.png"
+        if p.exists():
+            items.append((f"{t['name'].split()[-1]} Gem", str(p)))
+    return items
+
+
+def run_gui() -> None:
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GdkPixbuf, Gtk  # noqa: N812
+
+    class MahouMaterial3Panel(Gtk.Window):
+        def __init__(self) -> None:
+            super().__init__(title="Mahou Shoujo • Material 3 Panel")
+            self.set_default_size(840, 680)
+            self.set_position(Gtk.WindowPosition.CENTER)
+            self.set_border_width(0)
+
+            icon_path = ICON_DIR / "mahou-panel.svg"
+            if icon_path.exists():
+                self.set_icon_from_file(str(icon_path))
+
+            self.selected_id = "madoka"
+            self.custom_wallpaper: str | None = None
+            self.card_buttons: dict[str, Gtk.ToggleButton] = {}
+            self.css_provider = Gtk.CssProvider()
+            Gtk.StyleContext.add_provider_for_screen(
+                Gdk.Screen.get_default(),
+                self.css_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            )
+
+            outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+            outer.get_style_context().add_class("m3-root")
+            outer.set_margin_top(20)
+            outer.set_margin_bottom(20)
+            outer.set_margin_start(22)
+            outer.set_margin_end(22)
+            self.add(outer)
+
+            # Top Material 3 App Bar
+            appbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+            appbar.get_style_context().add_class("m3-surface-card")
+            self.header_icon = Gtk.Image()
+            appbar.pack_start(self.header_icon, False, False, 0)
+
+            title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            self.title_lbl = Gtk.Label()
+            self.title_lbl.set_markup("<span size='x-large' weight='bold'>Mahou Shoujo Theme Studio</span>")
+            self.title_lbl.set_halign(Gtk.Align.START)
+            self.subtitle_lbl = Gtk.Label(label="Material 3 Dynamic Color • Wallpaper • Terminal & Prompt")
+            self.subtitle_lbl.set_halign(Gtk.Align.START)
+            self.subtitle_lbl.get_style_context().add_class("m3-muted")
+            title_box.pack_start(self.title_lbl, False, False, 0)
+            title_box.pack_start(self.subtitle_lbl, False, False, 0)
+            appbar.pack_start(title_box, True, True, 0)
+            outer.pack_start(appbar, False, False, 0)
+
+            # Section 1: Character Cards (2x3 Material 3 Tonal Cards with SVG Soul Gems)
+            sec1_lbl = Gtk.Label()
+            sec1_lbl.set_markup("<b>Pilih Karakter Mahou Shoujo</b>")
+            sec1_lbl.set_halign(Gtk.Align.START)
+            outer.pack_start(sec1_lbl, False, False, 0)
+
+            grid = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True)
+            for idx, (tid, t) in enumerate(THEMES.items()):
+                btn = self._build_m3_character_card(tid, t)
+                self.card_buttons[tid] = btn
+                grid.attach(btn, idx % 2, idx // 2, 1, 1)
+            outer.pack_start(grid, False, False, 0)
+
+            # Section 2: Wallpaper Studio (Preview + Scrollable Gallery)
+            wp_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            wp_card.get_style_context().add_class("m3-surface-card")
+
+            wp_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+            self.wp_preview = Gtk.Image()
+            self.wp_preview.set_size_request(256, 144)
+            wp_top.pack_start(self.wp_preview, False, False, 0)
+
+            wp_info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            wp_title = Gtk.Label()
+            wp_title.set_markup("<b>Wallpaper Studio</b>")
+            wp_title.set_halign(Gtk.Align.START)
+            self.wp_path_label = Gtk.Label()
+            self.wp_path_label.set_halign(Gtk.Align.START)
+            self.wp_path_label.set_line_wrap(True)
+            self.wp_path_label.set_max_width_chars(46)
+            self.wp_path_label.get_style_context().add_class("m3-muted")
+
+            wp_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            browse_btn = Gtk.Button(label="Pilih File...")
+            browse_btn.get_style_context().add_class("m3-tonal-btn")
+            browse_btn.connect("clicked", self._on_browse_wallpaper)
+            reset_btn = Gtk.Button(label="Default Karakter")
+            reset_btn.get_style_context().add_class("m3-tonal-btn")
+            reset_btn.connect("clicked", self._on_reset_wallpaper)
+            wp_actions.pack_start(browse_btn, False, False, 0)
+            wp_actions.pack_start(reset_btn, False, False, 0)
+
+            wp_info.pack_start(wp_title, False, False, 0)
+            wp_info.pack_start(self.wp_path_label, False, False, 0)
+            wp_info.pack_start(wp_actions, False, False, 0)
+            wp_top.pack_start(wp_info, True, True, 0)
+            wp_card.pack_start(wp_top, False, False, 0)
+
+            # Horizontal Wallpaper Gallery Strip
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER)
+            scroll.set_min_content_height(104)
+            gallery_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            for label_txt, path in collect_gallery_wallpapers():
+                gallery_box.pack_start(self._build_gallery_thumb(label_txt, path), False, False, 0)
+            scroll.add(gallery_box)
+            wp_card.pack_start(scroll, False, False, 0)
+            outer.pack_start(wp_card, False, False, 0)
+
+            # Section 3: Targets & Material 3 Filled Pill Apply Button
+            bottom_card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            bottom_card.get_style_context().add_class("m3-surface-card")
+
+            opts_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            chk_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+            self.chk_wp = Gtk.CheckButton(label="Wallpaper")
+            self.chk_wp.set_active(True)
+            self.chk_desktop = Gtk.CheckButton(label="Panel & Menu (GTK)")
+            self.chk_desktop.set_active(True)
+            self.chk_term = Gtk.CheckButton(label="Terminal & Starship")
+            self.chk_term.set_active(True)
+            chk_row.pack_start(self.chk_wp, False, False, 0)
+            chk_row.pack_start(self.chk_desktop, False, False, 0)
+            chk_row.pack_start(self.chk_term, False, False, 0)
+
+            self.status_lbl = Gtk.Label(label="Pilih tema & wallpaper, lalu klik Terapkan.")
+            self.status_lbl.set_halign(Gtk.Align.START)
+            self.status_lbl.get_style_context().add_class("m3-muted")
+            opts_box.pack_start(chk_row, False, False, 0)
+            opts_box.pack_start(self.status_lbl, False, False, 0)
+            bottom_card.pack_start(opts_box, True, True, 0)
+
+            apply_btn = Gtk.Button(label="✨ Terapkan Tema")
+            apply_btn.get_style_context().add_class("m3-filled-btn")
+            apply_btn.set_size_request(175, 44)
+            apply_btn.connect("clicked", self._on_apply)
+            bottom_card.pack_end(apply_btn, False, False, 0)
+            outer.pack_end(bottom_card, False, False, 0)
+
+            self._select_theme("madoka")
+
+        def _update_m3_css(self, t: dict) -> None:
+            css = f"""
+            window {{
+                background-color: {t['bg_main']};
+                color: {t['text']};
+            }}
+            .m3-surface-card {{
+                background-color: {t['bg_card']};
+                border: 1.5px solid {t['border_soft']};
+                border-radius: 20px;
+                padding: 14px 16px;
+            }}
+            .m3-muted {{
+                color: {t['text']};
+                opacity: 0.78;
+            }}
+            .m3-char-card {{
+                background-color: {t['bg_card']};
+                color: {t['text']};
+                border: 1.5px solid {t['border_soft']};
+                border-radius: 18px;
+                padding: 10px 14px;
+            }}
+            .m3-char-card:hover {{
+                background-color: {t['bg_soft']};
+                border-color: {t['accent']};
+            }}
+            .m3-char-card:checked {{
+                background-color: {t['bg_alt']};
+                border: 2px solid {t['accent']};
+                color: {t['text']};
+            }}
+            .m3-tonal-btn {{
+                background-color: {t['bg_alt']};
+                color: {t['text']};
+                border: 1px solid {t['border_soft']};
+                border-radius: 999px;
+                padding: 6px 16px;
+                font-weight: 600;
+            }}
+            .m3-tonal-btn:hover {{
+                background-color: {t['border_soft']};
+            }}
+            .m3-filled-btn {{
+                background-image: none;
+                background-color: {t['accent']};
+                color: {t['text_on_accent']};
+                border: none;
+                border-radius: 999px;
+                padding: 8px 22px;
+                font-weight: bold;
+            }}
+            .m3-filled-btn:hover {{
+                background-color: {t['accent_hover']};
+            }}
+            .m3-thumb-btn {{
+                background-color: {t['bg_soft']};
+                border: 1.5px solid {t['border_soft']};
+                border-radius: 14px;
+                padding: 5px;
+            }}
+            .m3-thumb-btn:hover {{
+                border-color: {t['accent']};
+            }}
+            """.encode("utf-8")
+            self.css_provider.load_from_data(css)
+
+        def _build_m3_character_card(self, tid: str, t: dict) -> Gtk.ToggleButton:
+            btn = Gtk.ToggleButton()
+            btn.get_style_context().add_class("m3-char-card")
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+
+            svg_path = ICON_DIR / f"soul-gem-{tid}.svg"
+            if svg_path.exists():
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(svg_path), 40, 40, True)
+                row.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
+
+            txt_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            name_lbl = Gtk.Label()
+            name_lbl.set_markup(f"<b>{t['name']}</b>")
+            name_lbl.set_halign(Gtk.Align.START)
+            sub_lbl = Gtk.Label(label=t["title"])
+            sub_lbl.set_halign(Gtk.Align.START)
+            sub_lbl.get_style_context().add_class("m3-muted")
+            txt_box.pack_start(name_lbl, False, False, 0)
+            txt_box.pack_start(sub_lbl, False, False, 0)
+            row.pack_start(txt_box, True, True, 0)
+
+            # Material 3 Dynamic Color Pill Swatch
+            da = Gtk.DrawingArea()
+            da.set_size_request(20, 20)
+            da.connect("draw", self._draw_pill_swatch, t["accent"])
+            row.pack_end(da, False, False, 0)
+
+            btn.add(row)
+            btn.connect("toggled", self._on_card_toggled, tid)
+            return btn
+
+        def _build_gallery_thumb(self, label_txt: str, path: str) -> Gtk.Button:
+            btn = Gtk.Button()
+            btn.get_style_context().add_class("m3-thumb-btn")
+            vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            try:
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 128, 72, True)
+                vbox.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
+            except Exception:
+                pass
+            lbl = Gtk.Label(label=label_txt)
+            lbl.set_max_width_chars(16)
+            vbox.pack_start(lbl, False, False, 0)
+            btn.add(vbox)
+            btn.connect("clicked", lambda _b, p=path: self._set_custom_wallpaper(p))
+            return btn
+
+        @staticmethod
+        def _draw_pill_swatch(_widget, cr, hex_col: str) -> bool:
+            h = hex_col.lstrip("#")
+            r, g, b = (int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+            cr.arc(10, 10, 9, 0, 6.283185)
+            cr.set_source_rgb(r, g, b)
+            cr.fill()
+            return False
+
+        def _on_card_toggled(self, btn: Gtk.ToggleButton, tid: str) -> None:
+            if btn.get_active():
+                self._select_theme(tid)
+
+        def _select_theme(self, tid: str) -> None:
+            self.selected_id = tid
+            t = THEMES[tid]
+            for k, b in self.card_buttons.items():
+                if b.get_active() != (k == tid):
+                    b.handler_block_by_func(self._on_card_toggled)
+                    b.set_active(k == tid)
+                    b.handler_unblock_by_func(self._on_card_toggled)
+
+            svg_path = ICON_DIR / f"soul-gem-{tid}.svg"
+            if svg_path.exists():
+                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(svg_path), 46, 46, True)
+                self.header_icon.set_from_pixbuf(pb)
+
+            self._update_m3_css(t)
+            self._update_preview()
+
+        def _set_custom_wallpaper(self, path: str) -> None:
+            self.custom_wallpaper = path
+            self._update_preview()
+
+        def _on_reset_wallpaper(self, _btn) -> None:
+            self.custom_wallpaper = None
+            self._update_preview()
+
+        def _on_browse_wallpaper(self, _btn) -> None:
+            dialog = Gtk.FileChooserDialog(
+                title="Pilih Wallpaper",
+                parent=self,
+                action=Gtk.FileChooserAction.OPEN,
+            )
+            dialog.add_buttons(
+                Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
+                Gtk.STOCK_OPEN, Gtk.ResponseType.OK,
+            )
+            flt = Gtk.FileFilter()
+            flt.set_name("Gambar (PNG, JPG, WEBP)")
+            flt.add_mime_type("image/png")
+            flt.add_mime_type("image/jpeg")
+            flt.add_mime_type("image/webp")
+            dialog.add_filter(flt)
+            if dialog.run() == Gtk.ResponseType.OK:
+                self.custom_wallpaper = dialog.get_filename()
+                self._update_preview()
+            dialog.destroy()
+
+        def _update_preview(self) -> None:
+            t = THEMES[self.selected_id]
+            wp = self.custom_wallpaper or t["default_wallpaper"]
+            self.wp_path_label.set_text(os.path.basename(wp))
+            self.wp_path_label.set_tooltip_text(wp)
+            if os.path.exists(wp):
+                try:
+                    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(wp, 256, 144, True)
+                    self.wp_preview.set_from_pixbuf(pb)
+                except Exception:
+                    self.wp_preview.clear()
+
+        def _on_apply(self, _btn) -> None:
+            t = apply_theme(
+                self.selected_id,
+                wallpaper_path=self.custom_wallpaper,
+                apply_desktop=self.chk_desktop.get_active(),
+                apply_terminal=self.chk_term.get_active(),
+                apply_wp=self.chk_wp.get_active(),
+            )
+            self.status_lbl.set_text(f"✅ {t['name']} ({t['title']}) berhasil diterapkan!")
+
+    win = MahouMaterial3Panel()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Mahou Shoujo Material 3 Theme & Wallpaper Panel")
+    parser.add_argument("--list", action="store_true", help="List available character themes")
+    parser.add_argument("--apply", choices=list(THEMES.keys()), help="Apply theme by ID via CLI")
+    parser.add_argument("--wallpaper", help="Optional custom wallpaper path with --apply")
+    args = parser.parse_args()
+
+    if args.list:
+        for tid, t in THEMES.items():
+            print(f"{tid:8s} -> {t['name']} ({t['title']})")
+        return
+
+    if args.apply:
+        t = apply_theme(args.apply, wallpaper_path=args.wallpaper)
+        print(f"Applied: {t['name']} ({t['title']})")
+        return
+
+    run_gui()
+
+
+if __name__ == "__main__":
+    main()
