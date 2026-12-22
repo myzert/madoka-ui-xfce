@@ -102,3 +102,6 @@ madoka-ui-fxce/
   - Switch between 6 Mahou Shoujo themes (Madoka, Homura, Sayaka, Mami, Kyoko, Nagisa) for XFCE panel/menu, Thunar, Terminal, Starship prompt, and wallpapers (including custom file picker & clean desktop without desktop icon clutter).
 - **Madoka-Magica Animated X11 Cursor Theme**:
   - Converted from `madoka-magica.zip` into `assets/cursors/Madoka-Magica/` and activated via `xsettings`.
+
+## License
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [LICENSE](LICENSE) file for details.
