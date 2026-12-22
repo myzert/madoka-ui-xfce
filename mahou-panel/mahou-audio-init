@@ -6,6 +6,12 @@ mkdir -p "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
 
+mkdir -p "$HOME/.config/pulse"
+cat > "$HOME/.config/pulse/client.conf" << EOF
+default-server = unix:$XDG_RUNTIME_DIR/pulse/native
+autospawn = yes
+EOF
+
 if ! pulseaudio --check >/dev/null 2>&1; then
   pulseaudio --daemonize=yes --exit-idle-time=-1 --disallow-exit >/dev/null 2>&1 || true
 fi
