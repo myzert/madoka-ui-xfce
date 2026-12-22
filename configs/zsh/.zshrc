@@ -1,6 +1,7 @@
 # ~/.zshrc - Configured with Autocorrect, Autocomplete, Syntax Highlighting & Starship
 
 export PATH="$HOME/.local/bin:$PATH"
+[ -f /etc/profile.d/mahou-audio.sh ] && source /etc/profile.d/mahou-audio.sh
 
 # --- History ---
 HISTFILE=~/.zsh_history

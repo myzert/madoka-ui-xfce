@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -e
+UID_NUM="$(id -u)"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID_NUM}"
+mkdir -p "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+
+if ! pulseaudio --check >/dev/null 2>&1; then
+  pulseaudio --daemonize=yes --exit-idle-time=-1 --disallow-exit >/dev/null 2>&1 || true
+fi
+
+if command -v pactl >/dev/null 2>&1; then
+  # Ensure a dedicated speaker sink if only auto_null exists
+  if ! pactl list short sinks 2>/dev/null | grep -qv "auto_null"; then
+    pactl load-module module-null-sink sink_name=Mahou_Speaker sink_properties=device.description=Mahou_Speaker >/dev/null 2>&1 || true
+    pactl set-default-sink Mahou_Speaker >/dev/null 2>&1 || true
+  fi
+  # Ensure a virtual microphone source if no non-monitor source exists
+  if ! pactl list short sources 2>/dev/null | grep -qv "\.monitor"; then
+    pactl load-module module-null-sink sink_name=Mahou_Mic_Sink sink_properties=device.description=Mahou_Mic_Sink >/dev/null 2>&1 || true
+    pactl load-module module-remap-source master=Mahou_Mic_Sink.monitor source_name=Mahou_Mic source_properties=device.description=Mahou_Microphone >/dev/null 2>&1 || true
+    pactl set-default-source Mahou_Mic >/dev/null 2>&1 || true
+  fi
+fi

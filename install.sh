@@ -81,6 +81,12 @@ cp "$SCRIPT_DIR/mahou-panel/icons/"*.svg "$TARGET_HOME/.local/share/mahou-themes
 cp "$SCRIPT_DIR/assets/wallpapers/mahou/"*.png "$TARGET_HOME/.local/share/mahou-themes/wallpapers/"
 sudo cp "$SCRIPT_DIR/mahou-panel/mahou-theme-panel.desktop" /usr/local/share/applications/mahou-theme-panel.desktop
 sudo cp "$SCRIPT_DIR/mahou-panel/mahou-audio-panel.desktop" /usr/local/share/applications/mahou-audio-panel.desktop
+sudo cp "$SCRIPT_DIR/mahou-panel/mahou-audio-init" /usr/local/bin/mahou-audio-init
+sudo chmod +x /usr/local/bin/mahou-audio-init
+sudo cp "$SCRIPT_DIR/mahou-panel/mahou-audio.sh" /etc/profile.d/mahou-audio.sh
+mkdir -p "$CONFIG_DIR/autostart"
+cp "$SCRIPT_DIR/mahou-panel/mahou-pulseaudio.desktop" "$CONFIG_DIR/autostart/mahou-pulseaudio.desktop"
+/usr/local/bin/mahou-audio-init || true
 printf '[Icon Theme]\nInherits=Madoka-Magica\n' > "$TARGET_HOME/.icons/default/index.theme"
 ln -sfn /usr/share/icons/Madoka-Magica "$TARGET_HOME/.icons/Madoka-Magica"
 if command -v zsh >/dev/null 2>&1; then

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mahou PulseAudio Init
+Exec=/usr/local/bin/mahou-audio-init
+Hidden=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
