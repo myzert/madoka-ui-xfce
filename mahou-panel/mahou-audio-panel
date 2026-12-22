@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Mahou Shoujo Material 3 Audio Control Panel — matches mahou-theme-panel."""
+"""Minimalist Pink Material 3 Audio Panel."""
 
 import os
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 sys.path.insert(0, "/root/.local/share/mahou-themes")
 from themes import STATE_PATH, THEMES  # noqa: E402
-
-ICON_DIR = Path("/root/.local/share/mahou-themes/icons")
 
 
 def get_active_theme() -> dict:
@@ -25,8 +22,7 @@ def get_active_theme() -> dict:
 def _pactl(*args: str) -> tuple[int, str]:
     env = os.environ.copy()
     if "XDG_RUNTIME_DIR" not in env:
-        uid = os.getuid()
-        candidate = f"/run/user/{uid}"
+        candidate = f"/run/user/{os.getuid()}"
         if os.path.isdir(candidate):
             env["XDG_RUNTIME_DIR"] = candidate
     res = subprocess.run(["pactl", *args], env=env, capture_output=True, text=True)
@@ -34,43 +30,20 @@ def _pactl(*args: str) -> tuple[int, str]:
 
 
 def get_audio_state() -> dict:
-    rc, info = _pactl("info")
+    rc, _ = _pactl("info")
     if rc != 0:
-        return {"online": False, "sink_vol": 65, "sink_mute": False, "src_vol": 80, "src_mute": False, "sinks": [], "sources": [], "streams": []}
+        return {"online": False, "sink_vol": 65, "sink_mute": False, "src_vol": 80, "src_mute": False, "sinks": []}
 
-    def _parse_vol(cmd_out: str) -> int:
-        m = re.search(r"(\d+)%", cmd_out)
+    def _parse_vol(out: str) -> int:
+        m = re.search(r"(\d+)%", out)
         return int(m.group(1)) if m else 50
 
     _, sv = _pactl("get-sink-volume", "@DEFAULT_SINK@")
     _, sm = _pactl("get-sink-mute", "@DEFAULT_SINK@")
     _, rv = _pactl("get-source-volume", "@DEFAULT_SOURCE@")
     _, rm = _pactl("get-source-mute", "@DEFAULT_SOURCE@")
-
     _, sinks_raw = _pactl("list", "short", "sinks")
     sinks = [line.split("\t")[1] for line in sinks_raw.splitlines() if "\t" in line]
-
-    _, srcs_raw = _pactl("list", "short", "sources")
-    sources = [line.split("\t")[1] for line in srcs_raw.splitlines() if "\t" in line and ".monitor" not in line]
-
-    _, inputs_raw = _pactl("list", "sink-inputs")
-    streams: list[tuple[str, str, int]] = []
-    cur_id, cur_name, cur_vol = None, "Application", 100
-    for line in inputs_raw.splitlines():
-        s = line.strip()
-        if s.startswith("Sink Input #"):
-            if cur_id:
-                streams.append((cur_id, cur_name, cur_vol))
-            cur_id = s.split("#", 1)[1].strip()
-            cur_name, cur_vol = "Application", 100
-        elif s.startswith("Volume:"):
-            m = re.search(r"(\d+)%", s)
-            if m:
-                cur_vol = int(m.group(1))
-        elif s.startswith("application.name = "):
-            cur_name = s.split("=", 1)[1].strip().strip('"')
-    if cur_id:
-        streams.append((cur_id, cur_name, cur_vol))
 
     return {
         "online": True,
@@ -79,8 +52,6 @@ def get_audio_state() -> dict:
         "src_vol": _parse_vol(rv),
         "src_mute": "yes" in rm.lower(),
         "sinks": sinks,
-        "sources": sources,
-        "streams": streams,
     }
 
 
@@ -89,76 +60,42 @@ def run_gui() -> None:
 
     gi.require_version("Gtk", "3.0")
     gi.require_version("Gdk", "3.0")
-    from gi.repository import Gdk, GdkPixbuf, Gtk  # noqa: N812
+    from gi.repository import Gdk, Gtk  # noqa: N812
 
     t = get_active_theme()
 
-    class MahouAudioPanel(Gtk.Window):
+    class CleanAudioPanel(Gtk.Window):
         def __init__(self) -> None:
-            super().__init__(title="Mahou Shoujo • Material 3 Audio")
-            self.set_default_size(560, 560)
+            super().__init__(title="Audio")
+            self.set_default_size(420, 290)
             self.set_position(Gtk.WindowPosition.CENTER)
+            self.set_resizable(False)
 
-            icon_path = ICON_DIR / f"soul-gem-{t['id']}.svg"
-            if icon_path.exists():
-                self.set_icon_from_file(str(icon_path))
-
-            self._apply_m3_css(t)
+            self._apply_css(t)
             self._updating = False
 
-            outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+            outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             outer.set_margin_top(18)
             outer.set_margin_bottom(18)
-            outer.set_margin_start(20)
-            outer.set_margin_end(20)
+            outer.set_margin_start(18)
+            outer.set_margin_end(18)
             self.add(outer)
 
-            # Header App Bar (matches Mahou Theme Studio)
-            appbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            appbar.get_style_context().add_class("m3-surface-card")
-            if icon_path.exists():
-                pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(icon_path), 42, 42, True)
-                appbar.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
-
-            tbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            tlbl = Gtk.Label()
-            tlbl.set_markup("<span size='large' weight='bold'>Mahou Audio Studio</span>")
-            tlbl.set_halign(Gtk.Align.START)
-            slbl = Gtk.Label(label=f"Tema aktif: {t['name']} • {t['title']}")
-            slbl.set_halign(Gtk.Align.START)
-            slbl.get_style_context().add_class("m3-muted")
-            tbox.pack_start(tlbl, False, False, 0)
-            tbox.pack_start(slbl, False, False, 0)
-            appbar.pack_start(tbox, True, True, 0)
-
-            refresh_btn = Gtk.Button(label="↻ Refresh")
-            refresh_btn.get_style_context().add_class("m3-tonal-btn")
-            refresh_btn.connect("clicked", lambda _b: self._refresh())
-            appbar.pack_end(refresh_btn, False, False, 0)
-            outer.pack_start(appbar, False, False, 0)
-
-            # Status Banner if PulseAudio offline
-            self.status_card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            self.status_card.get_style_context().add_class("m3-surface-card")
-            self.status_lbl = Gtk.Label()
-            self.status_lbl.set_halign(Gtk.Align.START)
-            self.status_card.pack_start(self.status_lbl, True, True, 0)
-            outer.pack_start(self.status_card, False, False, 0)
-
-            # Master Output Card
+            # Output Card
             out_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            out_card.get_style_context().add_class("m3-surface-card")
+            out_card.get_style_context().add_class("m3-card")
+
             out_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             out_lbl = Gtk.Label()
-            out_lbl.set_markup("<b>🔊 Output Master (Speaker / Headphone)</b>")
+            out_lbl.set_markup("<b>Output</b>")
             out_lbl.set_halign(Gtk.Align.START)
-            self.out_val_lbl = Gtk.Label(label="65%")
-            self.out_mute_btn = Gtk.ToggleButton(label="Mute")
-            self.out_mute_btn.get_style_context().add_class("m3-tonal-btn")
-            self.out_mute_btn.connect("toggled", self._on_out_mute)
+            self.out_val = Gtk.Label(label="65%")
+            self.out_mute = Gtk.ToggleButton(label="Mute")
+            self.out_mute.get_style_context().add_class("m3-pill")
+            self.out_mute.connect("toggled", self._on_out_mute)
             out_top.pack_start(out_lbl, True, True, 0)
-            out_top.pack_end(self.out_mute_btn, False, False, 0)
-            out_top.pack_end(self.out_val_lbl, False, False, 6)
+            out_top.pack_end(self.out_mute, False, False, 0)
+            out_top.pack_end(self.out_val, False, False, 6)
             out_card.pack_start(out_top, False, False, 0)
 
             self.out_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 150, 1)
@@ -166,34 +103,26 @@ def run_gui() -> None:
             self.out_scale.connect("value-changed", self._on_out_vol)
             out_card.pack_start(self.out_scale, False, False, 0)
 
-            # Quick Presets Row
-            preset_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            for label_txt, vol in [("🔇 0%", 0), ("🌙 25%", 25), ("🎧 65%", 65), ("🔊 100%", 100)]:
-                pb = Gtk.Button(label=label_txt)
-                pb.get_style_context().add_class("m3-tonal-btn")
-                pb.connect("clicked", lambda _b, v=vol: self.out_scale.set_value(v))
-                preset_row.pack_start(pb, True, True, 0)
-            out_card.pack_start(preset_row, False, False, 0)
-
             self.sink_combo = Gtk.ComboBoxText()
             self.sink_combo.connect("changed", self._on_sink_changed)
             out_card.pack_start(self.sink_combo, False, False, 0)
             outer.pack_start(out_card, False, False, 0)
 
-            # Microphone Input Card
+            # Input Card
             mic_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            mic_card.get_style_context().add_class("m3-surface-card")
+            mic_card.get_style_context().add_class("m3-card")
+
             mic_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             mic_lbl = Gtk.Label()
-            mic_lbl.set_markup("<b>🎙️ Input (Microphone)</b>")
+            mic_lbl.set_markup("<b>Input</b>")
             mic_lbl.set_halign(Gtk.Align.START)
-            self.mic_val_lbl = Gtk.Label(label="80%")
-            self.mic_mute_btn = Gtk.ToggleButton(label="Mute Mic")
-            self.mic_mute_btn.get_style_context().add_class("m3-tonal-btn")
-            self.mic_mute_btn.connect("toggled", self._on_mic_mute)
+            self.mic_val = Gtk.Label(label="80%")
+            self.mic_mute = Gtk.ToggleButton(label="Mute")
+            self.mic_mute.get_style_context().add_class("m3-pill")
+            self.mic_mute.connect("toggled", self._on_mic_mute)
             mic_top.pack_start(mic_lbl, True, True, 0)
-            mic_top.pack_end(self.mic_mute_btn, False, False, 0)
-            mic_top.pack_end(self.mic_val_lbl, False, False, 6)
+            mic_top.pack_end(self.mic_mute, False, False, 0)
+            mic_top.pack_end(self.mic_val, False, False, 6)
             mic_card.pack_start(mic_top, False, False, 0)
 
             self.mic_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
@@ -202,48 +131,29 @@ def run_gui() -> None:
             mic_card.pack_start(self.mic_scale, False, False, 0)
             outer.pack_start(mic_card, False, False, 0)
 
-            # Active App Streams Card
-            app_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            app_card.get_style_context().add_class("m3-surface-card")
-            app_title = Gtk.Label()
-            app_title.set_markup("<b>🎵 Aplikasi yang Sedang Memutar Audio</b>")
-            app_title.set_halign(Gtk.Align.START)
-            app_card.pack_start(app_title, False, False, 0)
-
-            self.streams_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            app_card.pack_start(self.streams_box, False, False, 0)
-            outer.pack_start(app_card, True, True, 0)
-
             self._refresh()
 
-        def _apply_m3_css(self, th: dict) -> None:
+        def _apply_css(self, th: dict) -> None:
             css = f"""
             window {{
                 background-color: {th['bg_main']};
                 color: {th['text']};
             }}
-            .m3-surface-card {{
+            .m3-card {{
                 background-color: {th['bg_card']};
                 border: 1.5px solid {th['border_soft']};
-                border-radius: 20px;
-                padding: 12px 16px;
+                border-radius: 18px;
+                padding: 14px 16px;
             }}
-            .m3-muted {{
-                color: {th['text']};
-                opacity: 0.78;
-            }}
-            .m3-tonal-btn {{
+            .m3-pill {{
                 background-color: {th['bg_alt']};
                 color: {th['text']};
                 border: 1px solid {th['border_soft']};
                 border-radius: 999px;
-                padding: 5px 14px;
+                padding: 4px 14px;
                 font-weight: 600;
             }}
-            .m3-tonal-btn:hover {{
-                background-color: {th['border_soft']};
-            }}
-            .m3-tonal-btn:checked {{
+            .m3-pill:checked {{
                 background-color: {th['accent']};
                 color: {th['text_on_accent']};
                 border-color: {th['accent_deep']};
@@ -274,53 +184,25 @@ def run_gui() -> None:
         def _refresh(self) -> None:
             self._updating = True
             st = get_audio_state()
-            if st["online"]:
-                self.status_lbl.set_text(f"✅ Audio Server Aktif ({len(st['sinks'])} output, {len(st['sources'])} input)")
-            else:
-                self.status_lbl.set_text("⚠️ PulseAudio/PipeWire belum berjalan di sesi ini (mode preview).")
-
             self.out_scale.set_value(st["sink_vol"])
-            self.out_val_lbl.set_text(f"{st['sink_vol']}%")
-            self.out_mute_btn.set_active(st["sink_mute"])
-
+            self.out_val.set_text(f"{st['sink_vol']}%")
+            self.out_mute.set_active(st["sink_mute"])
             self.mic_scale.set_value(st["src_vol"])
-            self.mic_val_lbl.set_text(f"{st['src_vol']}%")
-            self.mic_mute_btn.set_active(st["src_mute"])
+            self.mic_val.set_text(f"{st['src_vol']}%")
+            self.mic_mute.set_active(st["src_mute"])
 
             self.sink_combo.remove_all()
             if st["sinks"]:
                 for s in st["sinks"]:
                     self.sink_combo.append_text(s)
-                self.sink_combo.set_active(0)
             else:
                 self.sink_combo.append_text("Default Output")
-                self.sink_combo.set_active(0)
-
-            for child in self.streams_box.get_children():
-                self.streams_box.remove(child)
-            if not st["streams"]:
-                empty = Gtk.Label(label="Belum ada aplikasi yang sedang memutar audio.")
-                empty.set_halign(Gtk.Align.START)
-                empty.get_style_context().add_class("m3-muted")
-                self.streams_box.pack_start(empty, False, False, 0)
-            else:
-                for sid, sname, svol in st["streams"]:
-                    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-                    lbl = Gtk.Label(label=sname)
-                    lbl.set_size_request(130, -1)
-                    lbl.set_halign(Gtk.Align.START)
-                    sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 150, 1)
-                    sc.set_value(svol)
-                    sc.connect("value-changed", lambda w, idx=sid: _pactl("set-sink-input-volume", idx, f"{int(w.get_value())}%"))
-                    row.pack_start(lbl, False, False, 0)
-                    row.pack_start(sc, True, True, 0)
-                    self.streams_box.pack_start(row, False, False, 0)
-            self.streams_box.show_all()
+            self.sink_combo.set_active(0)
             self._updating = False
 
         def _on_out_vol(self, scale: Gtk.Scale) -> None:
             val = int(scale.get_value())
-            self.out_val_lbl.set_text(f"{val}%")
+            self.out_val.set_text(f"{val}%")
             if not self._updating:
                 _pactl("set-sink-volume", "@DEFAULT_SINK@", f"{val}%")
 
@@ -330,7 +212,7 @@ def run_gui() -> None:
 
         def _on_mic_vol(self, scale: Gtk.Scale) -> None:
             val = int(scale.get_value())
-            self.mic_val_lbl.set_text(f"{val}%")
+            self.mic_val.set_text(f"{val}%")
             if not self._updating:
                 _pactl("set-source-volume", "@DEFAULT_SOURCE@", f"{val}%")
 
@@ -344,7 +226,7 @@ def run_gui() -> None:
                 if txt and txt != "Default Output":
                     _pactl("set-default-sink", txt)
 
-    win = MahouAudioPanel()
+    win = CleanAudioPanel()
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
     Gtk.main()
