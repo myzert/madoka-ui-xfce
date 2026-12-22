@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Mahou Audio Studio
+Comment=Material 3 Audio Control Panel matching Mahou Shoujo theme
+Exec=/root/.local/bin/mahou-audio-panel
+Icon=/root/.local/share/mahou-themes/icons/mahou-panel.svg
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;Settings;

@@ -74,11 +74,13 @@ cp "$SCRIPT_DIR/configs/starship/starship.toml" "$CONFIG_DIR/starship.toml"
 # 5b. Mahou Shoujo Material 3 Theme & Wallpaper Panel + Cursors
 mkdir -p "$TARGET_HOME/.local/bin" "$TARGET_HOME/.local/share/mahou-themes/icons" "$TARGET_HOME/.local/share/mahou-themes/wallpapers" "$TARGET_HOME/.icons/default"
 cp "$SCRIPT_DIR/mahou-panel/mahou-theme-panel" "$TARGET_HOME/.local/bin/mahou-theme-panel"
-chmod +x "$TARGET_HOME/.local/bin/mahou-theme-panel"
+cp "$SCRIPT_DIR/mahou-panel/mahou-audio-panel" "$TARGET_HOME/.local/bin/mahou-audio-panel"
+chmod +x "$TARGET_HOME/.local/bin/mahou-theme-panel" "$TARGET_HOME/.local/bin/mahou-audio-panel"
 cp "$SCRIPT_DIR/mahou-panel/"*.py "$TARGET_HOME/.local/share/mahou-themes/"
 cp "$SCRIPT_DIR/mahou-panel/icons/"*.svg "$TARGET_HOME/.local/share/mahou-themes/icons/"
 cp "$SCRIPT_DIR/assets/wallpapers/mahou/"*.png "$TARGET_HOME/.local/share/mahou-themes/wallpapers/"
 sudo cp "$SCRIPT_DIR/mahou-panel/mahou-theme-panel.desktop" /usr/local/share/applications/mahou-theme-panel.desktop
+sudo cp "$SCRIPT_DIR/mahou-panel/mahou-audio-panel.desktop" /usr/local/share/applications/mahou-audio-panel.desktop
 printf '[Icon Theme]\nInherits=Madoka-Magica\n' > "$TARGET_HOME/.icons/default/index.theme"
 ln -sfn /usr/share/icons/Madoka-Magica "$TARGET_HOME/.icons/Madoka-Magica"
 if command -v zsh >/dev/null 2>&1; then
@@ -121,6 +123,7 @@ if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
   xfconf-query -c xfwm4 -p /general/title_font -n -t string -s "Quicksand Bold 10"
   xfconf-query -c xfwm4 -p /general/title_alignment -n -t string -s "center"
   xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -n -t string -s "/usr/share/pixmaps/madoka-love-pink.svg" || true
+  xfconf-query -c xfce4-panel -p /plugins/plugin-4/mixer-command -n -t string -s "$TARGET_HOME/.local/bin/mahou-audio-panel" || true
 
   # Custom Pink Notifications
   xfconf-query -c xfce4-notifyd -p /theme -n -t string -s "Colloid-Pink-Light"

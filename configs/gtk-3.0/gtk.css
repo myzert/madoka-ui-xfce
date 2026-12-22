@@ -1,3 +1,4 @@
+/* === Mahou Shoujo Theme: Kaname Madoka (Sakura Pink) === */
 /* === Top Bar === */
 .xfce4-panel {
   background-color: rgba(255, 242, 248, 0.95);
@@ -12,13 +13,37 @@
   padding: 2px 8px;
 }
 .xfce4-panel button:hover {
-  background-color: rgba(255, 183, 213, 0.50);
+  background-color: #FFEBF3;
   color: #4A152E;
 }
 .xfce4-panel button:checked {
-  background-color: rgba(255, 133, 184, 0.35);
-  border: 1px solid #FF85B8;
-  color: #4A152E;
+  background-color: #FF85B8;
+  border: 1px solid #FF69B4;
+  color: #FFFFFF;
+}
+
+/* High-contrast status & tray area so icons/text never blend in */
+.xfce4-panel #systray-6,
+.xfce4-panel #sn-box,
+.xfce4-panel #pulseaudio-4,
+.xfce4-panel #xfce4-clipman-plugin-9,
+.xfce4-panel #clock-button {
+  color: #5C2340;
+  background-color: #FFF0F6;
+  border: 1px solid #FFB3D1;
+  border-radius: 10px;
+  margin: 3px 2px;
+  padding: 1px 8px;
+}
+.xfce4-panel #clock-button {
+  font-weight: 700;
+}
+.xfce4-panel #systray-6 image,
+.xfce4-panel #sn-box image,
+.xfce4-panel #pulseaudio-4 image,
+.xfce4-panel #xfce4-clipman-plugin-9 image {
+  -gtk-icon-style: symbolic;
+  color: #5C2340;
 }
 
 /* === Whisker Menu === */
@@ -32,7 +57,7 @@
   color: #5C2340;
 }
 #whiskermenu-window entry {
-  background-color: #FFFFFF;
+  background-color: #FFFBFD;
   color: #5C2340;
   border: 1.5px solid #FFB3D1;
   border-radius: 12px;
@@ -86,12 +111,12 @@ tooltip, tooltip.background {
 calendar {
   background-color: #FFFBFD;
   color: #5C2340;
-  border: 1px solid #FFC2DB;
+  border: 1px solid #FFB3D1;
   border-radius: 10px;
   padding: 6px;
 }
 calendar.header {
-  background-color: #FFE8F1;
+  background-color: #FFEBF3;
   color: #5C2340;
   border-bottom: 1px solid #FFB3D1;
 }
@@ -103,16 +128,16 @@ calendar:selected {
 
 /* === Thunar File Manager === */
 .thunar, .thunar window {
-  background-color: #FFF9FB;
+  background-color: #FFF7FA;
   color: #5C2340;
 }
 .thunar menubar, .thunar toolbar {
   background-color: #FFEBF3;
   color: #5C2340;
-  border-bottom: 1px solid #FFC2DB;
+  border-bottom: 1px solid #FFB3D1;
 }
 .thunar .sidebar, .thunar .sidebar treeview {
-  background-color: #FFF4F8;
+  background-color: #FFF0F6;
   color: #5C2340;
 }
 .thunar .standard-view, .thunar iconview, .thunar treeview {
@@ -120,8 +145,8 @@ calendar:selected {
   color: #5C2340;
 }
 .thunar infobar.warning, .thunar infobar {
-  background-color: #FFE0ED;
-  color: #6B1842;
+  background-color: #FFEBF3;
+  color: #5C2340;
   border-bottom: 1px solid #FF9EC7;
 }
 
@@ -147,10 +172,10 @@ switch:checked {
 }
 check:checked, radio:checked {
   background-color: #FF69B4;
-  border-color: #E91E63;
+  border-color: #D81B60;
 }
 
-/* === Custom Mahou Shoujo Pink Notifications === */
+/* === Custom Mahou Shoujo Notifications === */
 #XfceNotifyWindow {
   background-color: rgba(255, 245, 249, 0.96);
   color: #5C2340;
@@ -165,7 +190,7 @@ check:checked, radio:checked {
   font-weight: bold;
 }
 #XfceNotifyWindow button {
-  background-color: #FFE4F0;
+  background-color: #FFEBF3;
   color: #5C2340;
   border: 1px solid #FF9EC7;
   border-radius: 10px;
@@ -175,7 +200,7 @@ check:checked, radio:checked {
   color: #FFFFFF;
 }
 #XfceNotifyWindow progressbar trough {
-  background-color: #FFE0ED;
+  background-color: #FFEBF3;
   border-radius: 99px;
 }
 #XfceNotifyWindow progressbar progress {

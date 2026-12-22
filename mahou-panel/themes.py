@@ -7,6 +7,7 @@ from pathlib import Path
 WALLPAPER_DIR = Path("/root/.local/share/mahou-themes/wallpapers")
 GTK_CSS_PATH = Path("/root/.config/gtk-3.0/gtk.css")
 STARSHIP_PATH = Path("/root/.config/starship.toml")
+STATE_PATH = Path("/root/.local/share/mahou-themes/current_theme")
 
 THEMES = {
     "madoka": {
@@ -218,6 +219,7 @@ THEMES = {
 
 def render_gtk_css(t: dict) -> str:
     return f"""/* === Mahou Shoujo Theme: {t['name']} ({t['title']}) === */
+/* === Top Bar === */
 .xfce4-panel {{
   background-color: {t['bg_panel']};
   border-bottom: 2px solid {t['border']};
@@ -238,6 +240,30 @@ def render_gtk_css(t: dict) -> str:
   background-color: {t['accent_hover']};
   border: 1px solid {t['accent']};
   color: {t['text_on_accent']};
+}}
+
+/* High-contrast status & tray area so icons/text never blend in */
+.xfce4-panel #systray-6,
+.xfce4-panel #sn-box,
+.xfce4-panel #pulseaudio-4,
+.xfce4-panel #xfce4-clipman-plugin-9,
+.xfce4-panel #clock-button {{
+  color: {t['text']};
+  background-color: {t['bg_soft']};
+  border: 1px solid {t['border_soft']};
+  border-radius: 10px;
+  margin: 3px 2px;
+  padding: 1px 8px;
+}}
+.xfce4-panel #clock-button {{
+  font-weight: 700;
+}}
+.xfce4-panel #systray-6 image,
+.xfce4-panel #sn-box image,
+.xfce4-panel #pulseaudio-4 image,
+.xfce4-panel #xfce4-clipman-plugin-9 image {{
+  -gtk-icon-style: symbolic;
+  color: {t['text']};
 }}
 
 /* === Whisker Menu === */
@@ -503,9 +529,13 @@ def apply_theme(
     apply_wp: bool = True,
 ) -> dict:
     t = THEMES[theme_id]
+    STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STATE_PATH.write_text(theme_id, encoding="utf-8")
+
     if apply_desktop:
         GTK_CSS_PATH.parent.mkdir(parents=True, exist_ok=True)
         GTK_CSS_PATH.write_text(render_gtk_css(t), encoding="utf-8")
+        _run(["xfconf-query", "-c", "xfce4-panel", "-p", "/panels/dark-mode", "-n", "-t", "bool", "-s", "true" if t["is_dark"] else "false"])
         _run(["xfce4-panel", "-r"])
 
     if apply_terminal:
