@@ -221,23 +221,89 @@ def render_gtk_css(t: dict) -> str:
 .xfce4-panel {{
   background-color: {t['bg_panel']};
   border-bottom: 2px solid {t['border']};
+  border-radius: 0px 0px 18px 18px;
   color: {t['text']};
   font-weight: 600;
+  padding: 2px 8px;
 }}
 .xfce4-panel button {{
   color: {t['text']};
-  border-radius: 12px;
-  margin: 3px 2px;
-  padding: 2px 8px;
+  background-color: {t['bg_alt']};
+  border: 1px solid {t['border_soft']};
+  border-radius: 999px;
+  margin: 4px 3px;
+  padding: 2px 11px;
+  transition: all 150ms ease;
 }}
 .xfce4-panel button:hover {{
-  background-color: {t['bg_alt']};
-  color: {t['text_hover']};
+  background-color: {t['accent_hover']};
+  border-color: {t['accent']};
+  color: {t['text_on_accent']};
 }}
 .xfce4-panel button:checked {{
-  background-color: {t['accent_hover']};
-  border: 1px solid {t['accent']};
+  background-color: {t['accent']};
+  border: 1px solid {t['accent_deep']};
   color: {t['text_on_accent']};
+}}
+
+/* Whisker Menu Pill */
+.xfce4-panel #whiskermenu-button {{
+  background-color: {t['accent']};
+  border: 1px solid {t['accent_deep']};
+  color: {t['text_on_accent']};
+  border-radius: 999px;
+  padding: 3px 14px;
+  margin: 4px 6px 4px 2px;
+  font-weight: bold;
+}}
+.xfce4-panel #whiskermenu-button:hover {{
+  background-color: {t['accent_hover']};
+}}
+
+/* Clock Pill Chip */
+.xfce4-panel #clock-button {{
+  background-color: {t['bg_card']};
+  border: 1.5px solid {t['accent']};
+  color: {t['text']};
+  border-radius: 999px;
+  padding: 3px 14px;
+  margin: 4px 2px 4px 4px;
+  font-weight: bold;
+}}
+.xfce4-panel #clock-button:hover {{
+  background-color: {t['accent']};
+  color: {t['text_on_accent']};
+}}
+
+/* Systray / Wi-Fi / Bluetooth Capsule */
+.xfce4-panel #systray-6,
+.xfce4-panel #sn-box {{
+  background-color: {t['bg_alt']};
+  border: 1px solid {t['border_soft']};
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin: 4px 3px;
+}}
+.xfce4-panel #systray-6 button,
+.xfce4-panel #sn-box button {{
+  background-color: transparent;
+  border: none;
+  margin: 0px 2px;
+  padding: 2px 5px;
+}}
+.xfce4-panel #systray-6 button:hover,
+.xfce4-panel #sn-box button:hover {{
+  background-color: {t['accent_hover']};
+  border-radius: 999px;
+}}
+
+/* Workspace Pager Pill */
+.xfce4-panel #pager-8 {{
+  background-color: {t['bg_alt']};
+  border: 1px solid {t['border_soft']};
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin: 4px 4px;
 }}
 
 /* === Whisker Menu === */

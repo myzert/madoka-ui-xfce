@@ -121,6 +121,7 @@ if [ -n "${DISPLAY:-}" ] || pgrep -x xfce4-session >/dev/null 2>&1; then
   xfconf-query -c xfwm4 -p /general/title_font -n -t string -s "Quicksand Bold 10"
   xfconf-query -c xfwm4 -p /general/title_alignment -n -t string -s "center"
   xfconf-query -c xfce4-panel -p /plugins/plugin-1/button-icon -n -t string -s "/usr/share/pixmaps/madoka-love-pink.svg" || true
+  xfconf-query -c xfce4-panel -p /panels/panel-1/size -n -t uint -s 40 || true
 
   # Custom Pink Notifications
   xfconf-query -c xfce4-notifyd -p /theme -n -t string -s "Colloid-Pink-Light"
